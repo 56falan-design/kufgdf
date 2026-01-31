@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teachable Machine Demo</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; }
+    header { background: #1e90ff; color: white; padding: 1rem; text-align: center; }
+    nav { display: flex; justify-content: center; background: #4682b4; }
+    nav button {
+        flex: 1; padding: 1rem; border: none; background: #4682b4; color: white; cursor: pointer; font-size: 1rem;
+    }
+    nav button.active { background: #1e90ff; }
+    main { padding: 1rem; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    #label-container { font-weight: bold; font-size: 1.2rem; margin-top: 1rem; }
+    input[type="file"] { display: none; }
+    label.upload-btn {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        background-color: #1e90ff;
+        color: white;
+        cursor: pointer;
+        border-radius: 4px;
+        margin-top: 1rem;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Teachable Machine Image Classifier</h1>
+</header>
+
+<nav>
+    <button class="tab-button active" data-tab="home">Home</button>
+    <button class="tab-button" data-tab="check">Check</button>
+    <button class="tab-button" data-tab="about">About Us</button>
+</nav>
+
+<main>
+    <div id="home" class="tab-content active">
+        <h2>ยินดีต้อนรับ</h2>
+        <p>เว็บนี้ใช้ทดสอบการจำแนกภาพด้วย Teachable Machine ของ Google</p>
+    </div>
+
+    <div id="check" class="tab-content">
+        <h2>ตรวจสอบภาพ</h2>
+        <input type="file" id="image-upload" accept="image/*">
+        <label for="image-upload" class="upload-btn">เลือกภาพ</label>
+        <div id="label-container"></div>
+    </div>
+
+    <div id="about" class="tab-content">
+        <h2>เกี่ยวกับเรา</h2>
+        <p>นี่คือตัวอย่างเว็บ responsive แบบหน้าเดียวที่ใช้ Teachable Machine ในการจำแนกภาพ</p>
+    </div>
+</main>
+
+<script>
+const URL = "https://teachablemachine.withgoogle.com/models/qsmi1bZLz/";
+let model, maxPredictions;
+
+// โหลดโมเดลเมื่อเปิดหน้า
+async function loadModel() {
+    const modelURL = URL + "model.json";
+    const metadataURL = URL + "metadata.json";
+    model = await tmImage.load(modelURL, metadataURL);
+    maxPredictions = model.getTotalClasses();
+}
+loadModel();
+
+// อัปโหลดภาพและทำการทำนาย
+document.getElementById('image-upload').addEventListener('change', async function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+        const img = new Image();
+        img.src = e.target.result;
+        img.onload = async function() {
+            const prediction = await model.predict(img);
+            // หาคลาสที่มีความน่าจะเป็นสูงสุด
+            let maxProb = 0;
+            let bestClass = "";
+            prediction.forEach(p => {
+                if (p.probability > maxProb) {
+                    maxProb = p.probability;
+                    bestClass = p.className;
+                }
+            });
+            document.getElementById('label-container').innerHTML = `${bestClass}: ${maxProb.toFixed(2)}`;
+        }
+    };
+    reader.readAsDataURL(file);
+});
+
+// Tab navigation
+const tabButtons = document.querySelectorAll('.tab-button');
+const tabContents = document.querySelectorAll('.tab-content');
+
+tabButtons.forEach(button => {
+    button.addEventListener('click', () => {
+        const tab = button.dataset.tab;
+        tabButtons.forEach(btn => btn.classList.remove('active'));
+        tabContents.forEach(tc => tc.classList.remove('active'));
+        button.classList.add('active');
+        document.getElementById(tab).classList.add('active');
+    });
+});
+</script>
+
+</body>
+</html>
